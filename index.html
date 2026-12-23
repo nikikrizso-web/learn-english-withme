@@ -115,7 +115,8 @@ input[type=text]{font:inherit;font-size:18px;min-height:52px;width:100%;border-r
 .sw input{appearance:none;width:52px;height:30px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .2s}
 .sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
 .sw input:checked{background:var(--ok)}.sw input:checked::after{transform:translateX(22px)}
-.tabs{display:flex;gap:6px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs .tabsh{color:#fff;background:none;font:inherit;font-weight:600;padding:10px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.35);min-height:44px;box-shadow:none;cursor:pointer}
 .tabs a{color:#fff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.35);min-height:44px;display:inline-flex;align-items:center}
 .tabs a[aria-current=page]{background:var(--acc);border-color:var(--acc);color:#121633}
 .tabs a:focus-visible,.gt:focus-visible,.more:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -197,7 +198,7 @@ footer{color:var(--soft);font-size:13px;text-align:center;padding:24px 16px 40px
 <body>
 <header class="band"><div class="wrap">
   <h1>Learn <span>English</span></h1>
-  <nav class="tabs" aria-label="Nézetek"><a href="#" id="tab-c">Kurzus</a><a href="#nyelvtan" id="tab-g">Nyelvtan</a><a href="#tippek" id="tab-t">Tippek</a></nav>
+  <nav class="tabs" aria-label="Nézetek"><a href="#" id="tab-c">Kurzus</a><a href="#nyelvtan" id="tab-g">Nyelvtan</a><a href="#tippek" id="tab-t">Tippek</a><button id="tab-s" class="tabsh" type="button">Megosztás ↗</button></nav>
   <div class="stats">
     <span><b id="s-streak">0</b>napos sorozat</span>
     <span><b id="s-words">0</b>szó</span>
@@ -1031,6 +1032,9 @@ $('lt2').onclick=()=>{levelTest();window.scrollTo({top:0,behavior:'smooth'})};
 const APP='https://nikikrizso-web.github.io/learn-english-withme/';$('share-url').textContent=APP;
 const copyApp=async()=>{try{await navigator.clipboard.writeText(APP);$('share-msg').textContent='A link a vágólapra került. Illeszd be egy üzenetbe.'}catch(e){const r=document.createRange();r.selectNodeContents($('share-url'));getSelection().removeAllRanges();getSelection().addRange(r);$('share-msg').textContent='Jelöld ki és másold ki a fenti linket.'}};
 $('share-copy').onclick=copyApp;
+const openShare=()=>{if(location.hash)location.hash='';setTimeout(()=>{const d=$('share');if(d.offsetParent){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}else copyApp()},80)};
+$('tab-s').onclick=async()=>{if(window.AndroidApp?.share){AndroidApp.share(APP);return}
+  if(navigator.share){try{await navigator.share({title:'Learn English',text:'Tanulj angolul ezzel az appal:',url:APP});return}catch(e){if(e.name==='AbortError')return}}openShare()};
 $('share-btn').onclick=async()=>{if(window.AndroidApp?.share){AndroidApp.share(APP);return}
   if(navigator.share){try{await navigator.share({title:'Learn English',text:'Tanulj angolul ezzel az appal:',url:APP});return}catch(e){if(e.name==='AbortError')return}}copyApp()};
 $('code-copy').onclick=async()=>{const c=await makeCode(),o=$('code-out');o.value=c;o.hidden=false;o.select();
@@ -1043,6 +1047,6 @@ $('reset').onclick=()=>{const b=$('reset');if(b.dataset.c){S={xp:0,done:{},days:
 home();stats();rem();route();
 }
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}})});</script>
 </body>
 </html>

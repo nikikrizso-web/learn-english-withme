@@ -14,7 +14,7 @@ head='''<link rel="manifest" href="manifest.webmanifest">
 assert src.count('<title>Learn English</title>')==1
 src=src.replace('<title>Learn English</title>','<title>Learn English</title>\n'+head)
 src=src.replace('<footer>A haladásod ebben a böngészőben mentődik.</footer>','<footer>A haladásod ezen az eszközön mentődik. Telepítsd a kezdőképernyőre, és appként használhatod, internet nélkül is.</footer>')
-src=src.replace('</body>','''<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+src=src.replace('</body>','''<script>if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}})});</script>
 </body>''')
 open('index.html','w').write(src)
 v=hashlib.sha1(src.encode()).hexdigest()[:10]
