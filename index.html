@@ -699,7 +699,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const shuf=a=>{a=a.slice();for(let i=a.length;i>1;){const j=Math.floor(Math.random()*i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 const W=s=>{const[en,hu,ex]=s.split('|');return{en,hu,ex}};
 const canSpeak='speechSynthesis' in window;
-const speak=(t,r)=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=r||.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+const SAYW={live:'to live'};
+const speak=(t,r)=>{try{t=String(t).replace(/^[A-Za-z' ]+(?=[.!?]|$)/,m=>SAYW[m.trim().toLowerCase()]||m);const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=r||.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
 
 const SEQ=[];C.forEach((w,wi)=>{w.L.forEach((l,li)=>SEQ.push({id:wi+'-'+li,wi,li,l}));SEQ.push({id:wi+'-r',wi,read:1,r:RD[wi]});SEQ.push({id:wi+'-h',wi,listen:1,h:LS[wi]});SEQ.push({id:wi+'-s',wi,spk:1,p:SP[wi]});SEQ.push({id:wi+'-t',wi,test:1})});
 const optRead=x=>(x.read||x.listen||x.spk)&&!S.done[x.id]&&S.done[x.wi+'-t'];
