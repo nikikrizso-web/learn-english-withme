@@ -150,6 +150,11 @@ input[type=text]{font:inherit;font-size:18px;min-height:52px;width:100%;border-r
 .gq{padding:16px 0;border-bottom:1px solid var(--line);display:grid;gap:10px}
 .gq .sent{font-size:20px}
 .gq .fb{font-size:15px}
+.opts.col{grid-template-columns:1fr}
+.opts.col button{text-align:left}
+.tin{flex-wrap:nowrap}
+.tin input{flex:1;font:inherit;font-size:17px;min-height:48px;border-radius:12px;border:2px solid var(--line);padding:0 12px;background:var(--card);color:var(--ink)}
+.tin input.right{border-color:var(--ok)}.tin input.wrong{border-color:var(--bad)}
 .gnav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:30px}
 .gnav a,.more{color:var(--band);font-weight:600;text-decoration:none;padding:10px 0;display:inline-block}
 :root[data-theme=dark] .gnav a,:root[data-theme=dark] .more{color:var(--hi)}
@@ -733,7 +738,54 @@ function testEx(wi){
   const l=C[wi].L[Math.floor(Math.random()*5)];ex.push({k:'order',q:'Rakd sorba a szavakat!',big:l.o[1],a:l.o[0],say:l.o[0]});
   return shuf(ex);
 }
-function reviewEx(){const ws=shuf(learned()),pool=ws;return ws.slice(0,10).map((w,i)=>i%3===2&&w.en.split(' ').length===1?typeEx(w):wordMc(w,pool,i%2))}
+function reviewEx(){const ws=shuf(learned()),pool=ws,g=gReview(3);return shuf([...ws.slice(0,10-g.length).map((w,i)=>i%3===2&&w.en.split(' ').length===1?typeEx(w):wordMc(w,pool,i%2)),...g])}
+
+// ---- Generated grammar practice ----
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const sameAns=(v,acc)=>{const n=normW(v).join(' ');return acc.some(a=>normW(a).join(' ')===n)};
+const cap=t=>t[0].toUpperCase()+t.slice(1);
+// Each generator returns one exercise: gap (choose a word), pick (choose the correct sentence) or type (write the answer).
+const GEN={
+ be(){
+  // [English subject, Hungarian subject, present, past, Hungarian present verb, Hungarian past verb, plural]
+  const SB=[['I','Én','am','was','vagyok','voltam',0],['You','Te','are','were','vagy','voltál',0],['He','Ő','is','was','','volt',0,'férfi'],['She','Ő','is','was','','volt',0,'nő'],['We','Mi','are','were','vagyunk','voltunk',1],['They','Ők','are','were','','voltak',1]];
+  // [English singular, English plural, Hungarian singular, Hungarian plural]
+  // 5th item 1 = also fits a past time word (yesterday, last week)
+  const PR=[['tired','tired','fáradt','fáradtak',1],['hungry','hungry','éhes','éhesek',1],['happy','happy','boldog','boldogok',1],['busy','busy','elfoglalt','elfoglaltak',1],['ready','ready','kész','készek',0],['ill','ill','beteg','betegek',1],['at home','at home','otthon','otthon',1],['in Budapest','in Budapest','Budapesten','Budapesten',1],['a teacher','teachers','tanár','tanárok',0],['a student','students','diák','diákok',0],['a doctor','doctors','orvos','orvosok',0]];
+  const sb=pick(SB),pr=pick(PR),pl=sb[6],en=pl?pr[1]:pr[0],hu=pl?pr[3]:pr[2],past=pr[4]&&Math.random()<.5,v=past?sb[3]:sb[2];
+  const W2=[[' yesterday','Tegnap'],[' last week','Múlt héten'],[' last night','Tegnap este']],w=past?pick(W2):['',''],when=w[0];
+  const sent=`${sb[0]} ${v} ${en}${when}.`,forms=past?['was','were']:['am','is','are'];
+  const kind=pick(['gap','gap','neg','q','tr','pick']);
+  if(kind==='gap')return{k:'gap',s:`${sb[0]} ___ ${en}${when}.`,a:v,o:shuf(forms),n:`${sb[0]} után ${past?'múlt időben ':''}${v} a helyes.`};
+  if(kind==='neg'){const neg=`${sb[0]} ${v} not ${en}${when}.`;return{k:'type',q:'Tedd tagadó mondattá!',p:sent,a:neg,acc:[neg],n:`Tagadás: ${v} + not (röviden: ${v==='am'?"I'm not":v+"n't"}).`}}
+  if(kind==='q'){const qq=`${cap(v)} ${sb[0]==='I'?'I':sb[0].toLowerCase()} ${en}${when}?`;return{k:'type',q:'Tedd kérdéssé!',p:sent,a:qq,acc:[qq],n:'Kérdésben a to be az alany elé kerül.'}}
+  if(kind==='tr'){
+   const huVerb=past?sb[5]:sb[4],subj=w[1]?sb[1].toLowerCase():sb[1];
+   const huS=[w[1],subj,hu,huVerb].filter(Boolean).join(' ')+'.'+(sb[7]?` (${sb[7]})`:'');
+   const alt=when?`${cap(when.trim())} ${sb[0]} ${v} ${en}.`:sent;
+   return{k:'type',q:'Fordítsd le angolra!',p:cap(huS),a:sent,acc:[sent,alt],n:'Angolul a „van” (am/is/are, múltban was/were) sosem maradhat el.'}}
+  const wrong=forms.filter(x=>x!==v).map(x=>`${sb[0]} ${x} ${en}${when}.`);
+  return{k:'pick',q:'Melyik mondat helyes?',a:sent,o:shuf([sent,...wrong]),n:`${sb[0]} után ${v} a helyes.`};
+ }
+};
+function gItems(tp,n=8){
+  const st=shuf(tp.q).map(q=>{const o=q[1].split('/');return{k:'gap',s:q[0],a:o[0],o:shuf(o),n:q[2]}});
+  const er=shuf(tp.e||[]).map(e=>({k:'pick',q:'Melyik mondat helyes?',a:e[1],o:shuf([e[0],e[1]]),n:e[2]}));
+  let it;
+  if(GEN[tp.id]){const g=[],seen=new Set();for(let k=0;k<80&&g.length<n-3;k++){const x=GEN[tp.id]();const key=x.s||x.p+x.q;if(!seen.has(key)){seen.add(key);g.push(x)}}it=[...st.slice(0,2),...er.slice(0,1),...g]}
+  else it=[...st,...er.slice(0,2)];
+  return shuf(it).slice(0,n).map(x=>({...x,gid:tp.id}))}
+// Remember which grammar topics went wrong: a mistake counts 2, a correct answer takes 1 away.
+const gMark=(id,ok)=>{S.gerr=S.gerr||{};const v=Math.min(10,(S.gerr[id]|0)+(ok?-1:2));if(v>0)S.gerr[id]=v;else delete S.gerr[id]};
+// Exercises for the quick review, from the grammar topics with the most mistakes.
+function gReview(k=3){const ids=Object.entries(S.gerr||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const out=[];
+  for(const id of ids){const tp=GB.find(t=>t.id===id);if(!tp)continue;
+    for(const x of gItems(tp,2)){if(out.length>=k)break;
+      out.push(x.k==='gap'?{k:'mc',q:`Nyelvtan · ${tp.t}`,sent:x.s,a:x.a,opts:x.o,note:x.n,gid:id}
+        :x.k==='pick'?{k:'mc',q:`${x.q} · ${tp.t}`,big:'',a:x.a,opts:x.o,note:x.n,gid:id}
+        :{k:'type',q:`${x.q} · ${tp.t}`,big:x.p,a:x.a,acc:x.acc,note:x.n,gid:id})}
+    if(out.length>=k)break}
+  return out}
 
 let R=null;
 function home(){
@@ -922,7 +974,7 @@ function step(){
   R.checked=false;
   nx.onclick=()=>{
     if(R.checked){R.i++;step();return}
-    R.checked=true;const ok=e.k==='mc'?val===e.a:norm(val)===norm(e.a);
+    R.checked=true;const ok=e.k==='mc'?val===e.a:e.acc?sameAns(val,e.acc):norm(val)===norm(e.a);if(e.gid&&!e.retry)gMark(e.gid,ok);
     if(!(R.i in R.first)&&!e.retry){R.n++;if(ok)R.ok++}
     if(!ok&&!e.retry)R.ex.push({...e,retry:1,opts:e.opts&&shuf(e.opts)});
     if(e.k==='mc')$('op').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.v===e.a)b.classList.add('right');else if(b.dataset.v===val)b.classList.add('wrong')});
@@ -997,24 +1049,32 @@ function topic(tp){
   const i=GB.indexOf(tp),pv=GB[i-1],nx=GB[i+1];
   const blk=b=>b[0]==='p'?`<p>${md(b[1])}</p>`:b[0]==='tip'?`<div class="tip">${md(b[1])}</div>`:b[0]==='t'?`<div class="tbl"><table><thead><tr>${b[1].map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b[2].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     :`<div class="exs">${b[1].map(x=>`<div class="wd">${canSpeak?`<button class="say" data-say="${esc(x[0])}" aria-label="Meghallgatom">▶</button>`:''}<div><b lang="en">${esc(x[0])}</b><em>${esc(x[1])}</em></div></div>`).join('')}</div>`;
-  const qs=tp.q.map(q=>{const o=q[1].split('/');return{s:q[0],a:o[0],o:shuf(o),n:q[2]}});
   $('gram').innerHTML=`<div class="band gh"><div class="wrap"><button class="back" id="x">← Nyelvtani tár</button><div class="kick">${tp.lv} · ${esc(tp.en)}</div><h2>${esc(tp.t)}</h2><p>${esc(tp.sum)}</p></div></div>
   <div class="band gb"><div class="wrap">${tp.b.map(blk).join('')}
   <h3>Tipikus hibák</h3><div class="errs">${tp.e.map(e=>`<div class="err"><span><s lang="en">${esc(e[0])}</s> → <b lang="en">${esc(e[1])}</b></span><small>${esc(e[2])}</small></div>`).join('')}</div>
-  <h3>Gyakorlás</h3><div id="g-qs">${qs.map((q,j)=>`<div class="gq" data-j="${j}"><div class="sent" lang="en">${esc(q.s).replace('___','<span class="gap">&nbsp;</span>')}</div><div class="opts">${q.o.map(o=>`<button data-v="${esc(o)}" lang="en">${esc(o)}</button>`).join('')}</div><div class="fbx"></div></div>`).join('')}</div><div id="g-score"></div>
+  <h3>Gyakorlás</h3><p class="soft">${GEN[tp.id]?'A feladatok minden körben újak: kiegészítés, átalakítás, fordítás és hibakeresés.':'Kiegészítés és hibakeresés. Az „Új kör” gombbal újrakeverheted.'}</p><div id="g-qs"></div><div id="g-score"></div>
   <div class="gnav">${pv?`<a href="#nyelvtan-${pv.id}">← ${esc(pv.t)}</a>`:'<span></span>'}${nx?`<a href="#nyelvtan-${nx.id}">${esc(nx.t)} →</a>`:''}</div></div></div>`;
   $('x').onclick=()=>{location.hash='nyelvtan'};
   $('gram').querySelectorAll('.say').forEach(b=>b.onclick=()=>speak(b.dataset.say));
-  let ok=0,n=0;
-  $('g-qs').onclick=e=>{const b=e.target.closest('.opts button');if(!b)return;const box=b.closest('.gq'),q=qs[box.dataset.j];if(box.dataset.done)return;box.dataset.done=1;
-    const right=b.dataset.v===q.a;n++;if(right){ok++;S.xp+=1}
-    box.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(x.dataset.v===q.a)x.classList.add('right');else if(x===b)x.classList.add('wrong')});
-    box.querySelector('.gap').textContent=q.a;
+  let qs,ok,n;
+  const round=()=>{qs=gItems(tp);ok=0;n=0;$('g-score').innerHTML='';
+    $('g-qs').innerHTML=qs.map((q,j)=>`<div class="gq" data-j="${j}">${q.k==='gap'?`<div class="sent" lang="en">${esc(q.s).replace('___','<span class="gap">&nbsp;</span>')}</div><div class="opts">${q.o.map(o=>`<button data-v="${esc(o)}" lang="en">${esc(o)}</button>`).join('')}</div>`
+      :q.k==='pick'?`<div class="kick">${esc(q.q)}</div><div class="opts col">${q.o.map(o=>`<button data-v="${esc(o)}" lang="en">${esc(o)}</button>`).join('')}</div>`
+      :`<div class="kick">${esc(q.q)}</div><div class="sent" ${q.q.startsWith('Fordítsd')?'':'lang="en"'}>${esc(q.p)}</div><div class="row tin"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Írd ide angolul…" lang="en" aria-label="Válaszod"><button class="chk">Ellenőrzés</button></div>`}<div class="fbx"></div></div>`).join('')};
+  const done=(box,q,right)=>{box.dataset.done=1;n++;if(right){ok++;S.xp+=1}gMark(tp.id,right);
+    if(q.k==='gap')box.querySelector('.gap').textContent=q.a;
     box.querySelector('.fbx').innerHTML=`<div class="fb ${right?'ok':'no'}">${right?'Helyes!':'Nem egészen. A helyes válasz: <b lang="en">'+esc(q.a)+'</b>'}<small>${esc(q.n)}</small></div>`;
-    if(right&&canSpeak)speak(q.s.replace('___',q.a));
+    if(right&&canSpeak)speak(q.k==='gap'?q.s.replace('___',q.a):q.a);
     if(n===qs.length){const pass=ok/n>=.75;if(pass){S.gdone=S.gdone||{};S.gdone[tp.id]=1}
-      $('g-score').innerHTML=`<div class="tip"><b>${ok} / ${n} helyes</b>${pass?'Ezt a témát elsajátítottad. A listában pipa jelzi.':'Olvasd át még egyszer a magyarázatot, és próbáld újra később.'}</div>`}
+      $('g-score').innerHTML=`<div class="tip"><b>${ok} / ${n} helyes</b>${pass?'Ezt a témát elsajátítottad. A listában pipa jelzi.':'Olvasd át még egyszer a magyarázatot, és próbáld újra. A hibás témák a Gyors ismétlésben is előkerülnek.'}</div><div class="row"><button class="go" id="g-again">Új kör</button></div>`;
+      $('g-again').onclick=()=>{round();$('g-qs').scrollIntoView({behavior:'smooth',block:'start'})}}
     save();stats()};
+  $('g-qs').onclick=e=>{const box=e.target.closest('.gq');if(!box||box.dataset.done)return;const q=qs[box.dataset.j];
+    const b=e.target.closest('.opts button');
+    if(b){const right=b.dataset.v===q.a;box.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(x.dataset.v===q.a)x.classList.add('right');else if(x===b)x.classList.add('wrong')});done(box,q,right)}
+    if(e.target.closest('.chk')){const inp=box.querySelector('input');if(!inp.value.trim())return inp.focus();const right=sameAns(inp.value,q.acc);inp.disabled=true;e.target.disabled=true;inp.classList.add(right?'right':'wrong');done(box,q,right)}};
+  $('g-qs').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('input'))e.target.closest('.gq').querySelector('.chk').click()};
+  round();
 }
 addEventListener('hashchange',route);
 const AA=window.AndroidApp;
