@@ -1052,7 +1052,7 @@ function topic(tp){
   $('gram').innerHTML=`<div class="band gh"><div class="wrap"><button class="back" id="x">← Nyelvtani tár</button><div class="kick">${tp.lv} · ${esc(tp.en)}</div><h2>${esc(tp.t)}</h2><p>${esc(tp.sum)}</p></div></div>
   <div class="band gb"><div class="wrap">${tp.b.map(blk).join('')}
   <h3>Tipikus hibák</h3><div class="errs">${tp.e.map(e=>`<div class="err"><span><s lang="en">${esc(e[0])}</s> → <b lang="en">${esc(e[1])}</b></span><small>${esc(e[2])}</small></div>`).join('')}</div>
-  <h3>Gyakorlás</h3><p class="soft">${GEN[tp.id]?'A feladatok minden körben újak: kiegészítés, átalakítás, fordítás és hibakeresés.':'Kiegészítés és hibakeresés. Az „Új kör” gombbal újrakeverheted.'}</p><div id="g-qs"></div><div id="g-score"></div>
+  <h3>Gyakorlás</h3><p class="soft">${GEN[tp.id]?'A feladatok minden körben újak: kiegészítés, átalakítás, fordítás és hibakeresés.':'Kiegészítés és hibakeresés. Az „Új kör” gombbal (lent) újrakeverheted a feladatokat.'}</p><div id="g-qs"></div><div id="g-score"></div><div class="row"><button class="go" id="g-again">Új kör</button></div>
   <div class="gnav">${pv?`<a href="#nyelvtan-${pv.id}">← ${esc(pv.t)}</a>`:'<span></span>'}${nx?`<a href="#nyelvtan-${nx.id}">${esc(nx.t)} →</a>`:''}</div></div></div>`;
   $('x').onclick=()=>{location.hash='nyelvtan'};
   $('gram').querySelectorAll('.say').forEach(b=>b.onclick=()=>speak(b.dataset.say));
@@ -1066,14 +1066,14 @@ function topic(tp){
     box.querySelector('.fbx').innerHTML=`<div class="fb ${right?'ok':'no'}">${right?'Helyes!':'Nem egészen. A helyes válasz: <b lang="en">'+esc(q.a)+'</b>'}<small>${esc(q.n)}</small></div>`;
     if(right&&canSpeak)speak(q.k==='gap'?q.s.replace('___',q.a):q.a);
     if(n===qs.length){const pass=ok/n>=.75;if(pass){S.gdone=S.gdone||{};S.gdone[tp.id]=1}
-      $('g-score').innerHTML=`<div class="tip"><b>${ok} / ${n} helyes</b>${pass?'Ezt a témát elsajátítottad. A listában pipa jelzi.':'Olvasd át még egyszer a magyarázatot, és próbáld újra. A hibás témák a Gyors ismétlésben is előkerülnek.'}</div><div class="row"><button class="go" id="g-again">Új kör</button></div>`;
-      $('g-again').onclick=()=>{round();$('g-qs').scrollIntoView({behavior:'smooth',block:'start'})}}
+      $('g-score').innerHTML=`<div class="tip"><b>${ok} / ${n} helyes</b>${pass?'Ezt a témát elsajátítottad. A listában pipa jelzi.':'Olvasd át még egyszer a magyarázatot, és próbáld újra. A hibás témák a Gyors ismétlésben is előkerülnek.'}</div>`}
     save();stats()};
   $('g-qs').onclick=e=>{const box=e.target.closest('.gq');if(!box||box.dataset.done)return;const q=qs[box.dataset.j];
     const b=e.target.closest('.opts button');
     if(b){const right=b.dataset.v===q.a;box.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(x.dataset.v===q.a)x.classList.add('right');else if(x===b)x.classList.add('wrong')});done(box,q,right)}
     if(e.target.closest('.chk')){const inp=box.querySelector('input');if(!inp.value.trim())return inp.focus();const right=sameAns(inp.value,q.acc);inp.disabled=true;e.target.disabled=true;inp.classList.add(right?'right':'wrong');done(box,q,right)}};
   $('g-qs').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('input'))e.target.closest('.gq').querySelector('.chk').click()};
+  $('g-again').onclick=()=>{round();$('g-qs').scrollIntoView({behavior:'smooth',block:'start'})};
   round();
 }
 addEventListener('hashchange',route);
