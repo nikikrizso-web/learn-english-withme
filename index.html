@@ -750,8 +750,8 @@ const GEN={
   // [English subject, Hungarian subject, present, past, Hungarian present verb, Hungarian past verb, plural]
   const SB=[['I','Én','am','was','vagyok','voltam',0],['You','Te','are','were','vagy','voltál',0],['He','Ő','is','was','','volt',0,'férfi'],['She','Ő','is','was','','volt',0,'nő'],['We','Mi','are','were','vagyunk','voltunk',1],['They','Ők','are','were','','voltak',1]];
   // [English singular, English plural, Hungarian singular, Hungarian plural]
-  // 5th item 1 = also fits a past time word (yesterday, last week)
-  const PR=[['tired','tired','fáradt','fáradtak',1],['hungry','hungry','éhes','éhesek',1],['happy','happy','boldog','boldogok',1],['busy','busy','elfoglalt','elfoglaltak',1],['ready','ready','kész','készek',0],['ill','ill','beteg','betegek',1],['at home','at home','otthon','otthon',1],['in Budapest','in Budapest','Budapesten','Budapesten',1],['a teacher','teachers','tanár','tanárok',0],['a student','students','diák','diákok',0],['a doctor','doctors','orvos','orvosok',0]];
+  // 5th item 1 = also fits a past time word (yesterday, last week); 6th item 1 = a place, which needs „van” in Hungarian (Ő otthon van)
+  const PR=[['tired','tired','fáradt','fáradtak',1],['hungry','hungry','éhes','éhesek',1],['happy','happy','boldog','boldogok',1],['busy','busy','elfoglalt','elfoglaltak',1],['ready','ready','kész','készek',0],['ill','ill','beteg','betegek',1],['at home','at home','otthon','otthon',1,1],['in Budapest','in Budapest','Budapesten','Budapesten',1,1],['a teacher','teachers','tanár','tanárok',0],['a student','students','diák','diákok',0],['a doctor','doctors','orvos','orvosok',0]];
   const sb=pick(SB),pr=pick(PR),pl=sb[6],en=pl?pr[1]:pr[0],hu=pl?pr[3]:pr[2],past=pr[4]&&Math.random()<.5,v=past?sb[3]:sb[2];
   const W2=[[' yesterday','Tegnap'],[' last week','Múlt héten'],[' last night','Tegnap este']],w=past?pick(W2):['',''],when=w[0];
   const sent=`${sb[0]} ${v} ${en}${when}.`,forms=past?['was','were']:['am','is','are'];
@@ -760,8 +760,8 @@ const GEN={
   if(kind==='neg'){const neg=`${sb[0]} ${v} not ${en}${when}.`;return{k:'type',q:'Tedd tagadó mondattá!',p:sent,a:neg,acc:[neg],n:`Tagadás: ${v} + not (röviden: ${v==='am'?"I'm not":v+"n't"}).`}}
   if(kind==='q'){const qq=`${cap(v)} ${sb[0]==='I'?'I':sb[0].toLowerCase()} ${en}${when}?`;return{k:'type',q:'Tedd kérdéssé!',p:sent,a:qq,acc:[qq],n:'Kérdésben a to be az alany elé kerül.'}}
   if(kind==='tr'){
-   const huVerb=past?sb[5]:sb[4],subj=w[1]?sb[1].toLowerCase():sb[1];
-   const huS=[w[1],subj,hu,huVerb].filter(Boolean).join(' ')+'.'+(sb[7]?` (${sb[7]})`:'');
+   const huVerb=past?sb[5]:sb[4]||(pr[5]?(pl?'vannak':'van'):''),subj=(w[1]?sb[1].toLowerCase():sb[1])+(sb[7]?` (${sb[7]})`:'');
+   const huS=[w[1],subj,hu,huVerb].filter(Boolean).join(' ')+'.';
    const alt=when?`${cap(when.trim())} ${sb[0]} ${v} ${en}.`:sent;
    return{k:'type',q:'Fordítsd le angolra!',p:cap(huS),a:sent,acc:[sent,alt],n:'Angolul a „van” (am/is/are, múltban was/were) sosem maradhat el.'}}
   const wrong=forms.filter(x=>x!==v).map(x=>`${sb[0]} ${x} ${en}${when}.`);
